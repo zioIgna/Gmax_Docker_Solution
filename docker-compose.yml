@@ -1,0 +1,56 @@
+services:
+  gmax:
+    image: ${DOCKER_REGISTRY-}gmax
+    build:
+      context: .
+      dockerfile: Gmax/Dockerfile
+    ports:
+      - 8080:8080
+      - 8081:8081
+    environment:
+      - ConnectionStrings__DefaultConnection=User ID=gmax_user;Password=gMaxDevelopment2024;Server=postgresDb;Port=5432;Database=postgresDb;IntegratedSecurity=true;Pooling=true;
+    depends_on:
+      postgresDb:
+        condition: service_healthy
+      # oracleDb:
+      #   condition: service_healthy
+      #   restart: true
+
+  postgresDb:
+    container_name: postgresDb
+    ports:
+      - 5433:5432
+    environment:
+      - POSTGRES_USER=gmax_user
+      - POSTGRES_PASSWORD=gMaxDevelopment2024
+      - POSTGRES_DB=postgresDb
+    restart: always
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    image: postgres:latest
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # oracleDb:
+  #   ports:
+  #       - 1521:1521
+  #   environment:
+  #       - ORACLE_PWD=gMaxDevelopment2024
+  #       - ENABLE_ARCHIVELOG=true
+  #       - ENABLE_FORCE_LOGGING=true
+  #   restart: always
+  #   volumes:
+  #       - container_volume:/opt/oracle/oradata
+  #   image: container-registry.oracle.com/database/free:latest
+  #   healthcheck:
+  #     test: [ "CMD", "/opt/oracle/checkDBStatus.sh"]
+  #     interval: 2s
+
+volumes:
+  pgdata:
+  # container_volume:
+  #   external: true
+  #   name: container_volume
